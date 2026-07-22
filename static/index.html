@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto Final CP</title>
+    <meta name="description" content="Dashboard interactivo para el análisis concurrente de salud mental en redes sociales utilizando NLP y computación paralela.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">MH</div>
+                <div class="logo-text">
+                    <h1>Mental Health Sentiment Analysis</h1>
+                    <span>Computación Paralela</span>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="status-dot green"></span>
+                <span class="status-text">Domenika | David  | Robinson</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-body">
+            <!-- Sidebar: Controls -->
+            <aside class="sidebar-panel glass-card">
+                <h2>Configuración</h2>
+                <form id="analysis-form">
+                    <div class="form-group">
+                        <label for="search-query">Término de Búsqueda</label>
+                        <div class="search-input-wrapper">
+                            <input type="text" id="search-query" name="query" value="ansiedad laboral" placeholder="Ej. burnout, ansiedad, depresión..." required>
+                            <span class="input-icon">🔍</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="platform-limit">Posts por Red Social</label>
+                        <div class="slider-wrapper">
+                            <input type="range" id="platform-limit" name="limit" min="5" max="50" value="20" class="styled-slider">
+                            <span id="limit-val" class="badge">20</span>
+                        </div>
+                        <span class="field-desc">Se extraerán de YouTube, Reddit, TikTok y X de forma concurrente.</span>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="form-group">
+                        <label>Estrategia de Concurrencia</label>
+                        <div class="strategy-selector">
+                            <label class="strategy-option">
+                                <input type="radio" name="strategy" value="sequential" checked>
+                                <div class="option-card">
+                                    <span class="opt-title">Secuencial</span>
+                                    <span class="opt-desc"></span>
+                                </div>
+                            </label>
+                            <label class="strategy-option">
+                                <input type="radio" name="strategy" value="threads">
+                                <div class="option-card">
+                                    <span class="opt-title">Hilos</span>
+                                    <span class="opt-desc"></span>
+                                </div>
+                            </label>
+                            <label class="strategy-option">
+                                <input type="radio" name="strategy" value="processes">
+                                <div class="option-card">
+                                    <span class="opt-title">Procesos</span>
+                                    <span class="opt-desc"></span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="workers-group">
+                        <label for="workers-count">Número de Trabajadores (Workers)</label>
+                        <div class="slider-wrapper">
+                            <input type="range" id="workers-count" name="workers" min="1" max="8" value="4" class="styled-slider">
+                            <span id="workers-val" class="badge">4</span>
+                        </div>
+                        <span class="field-desc">Cantidad de núcleos o hilos concurrentes.</span>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button type="submit" id="btn-run" class="btn btn-primary btn-glow">
+                            <span class="btn-text">Iniciar Análisis</span>
+                            <span class="spinner-icon hidden"></span>
+                        </button>
+                        <button type="button" id="btn-benchmark" class="btn btn-secondary">
+                            <span>Correr Benchmark</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="benchmark-info-box">
+                    <h4>Computación Paralela</h4>
+                    <p>El benchmark evalúa el <strong>Speedup</strong> y la <strong>Eficiencia</strong> corriendo el pipeline con 1, 2, 4 y 8 trabajadores en modo Hilos y Procesos.</p>
+                </div>
+            </aside>
+
+            <!-- Workspace Section -->
+            <section class="workspace-panel">
+                <!-- Navigation Tabs -->
+                <div class="nav-tabs glass-card">
+                    <button class="tab-link active" id="tab-dashboard" onclick="switchTab('dashboard')">
+                        Dashboard de Percepción
+                    </button>
+                    <button class="tab-link" id="tab-performance" onclick="switchTab('performance')">
+                        Rendimiento de Cómputo
+                    </button>
+                    <button class="tab-link" id="tab-storytelling" onclick="switchTab('storytelling')">
+                        Storytelling y Reporte
+                    </button>
+                    <button class="tab-link" id="tab-explorer" onclick="switchTab('explorer')">
+                        Explorador de Datos
+                    </button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tab-viewport">
+                    <!-- Tab: Dashboard -->
+                    <div id="content-dashboard" class="tab-content active">
+                        <!-- Stats Grid -->
+                        <div class="stats-grid">
+                            <div class="stat-card glass-card">
+                                <div class="stat-icon purple">Q</div>
+                                <div class="stat-info">
+                                    <span class="stat-label">Búsqueda</span>
+                                    <h3 id="stat-query">-</h3>
+                                </div>
+                            </div>
+                            <div class="stat-card glass-card">
+                                <div class="stat-icon cyan">N</div>
+                                <div class="stat-info">
+                                    <span class="stat-label">Total Extraídos</span>
+                                    <h3 id="stat-total-posts">0</h3>
+                                </div>
+                            </div>
+                            <div class="stat-card glass-card">
+                                <div class="stat-icon red">%</div>
+                                <div class="stat-info">
+                                    <span class="stat-label">Índice Negativo</span>
+                                    <h3 id="stat-negative-ratio">0%</h3>
+                                </div>
+                            </div>
+                            <div class="stat-card glass-card">
+                                <div class="stat-icon yellow">S</div>
+                                <div class="stat-info">
+                                    <span class="stat-label">Tiempo Total</span>
+                                    <h3 id="stat-time">0.00s</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Grid -->
+                        <div class="charts-row">
+                            <div class="chart-card glass-card">
+                                <h3>Distribución Global de Sentimientos</h3>
+                                <div class="chart-container">
+                                    <canvas id="chart-global-sentiment"></canvas>
+                                </div>
+                            </div>
+                            <div class="chart-card glass-card">
+                                <h3>Sentimiento por Red Social</h3>
+                                <div class="chart-container">
+                                    <canvas id="chart-platform-sentiment"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Word/Token Analysis Row -->
+                        <div class="nlp-analysis-row glass-card">
+                            <h3>Léxico y Palabras Clave Detectadas</h3>
+                            <div class="lexicon-sections">
+                                <div class="lex-col negative">
+                                    <h4>Asociaciones Negativas (Ansiedad, Estrés, Cansancio)</h4>
+                                    <div class="word-list" id="list-negative-words">
+                                        <span class="word-placeholder">Ninguno detectado aún</span>
+                                    </div>
+                                </div>
+                                <div class="lex-col positive">
+                                    <h4>Asociaciones Positivas (Superación, Apoyo, Terapia)</h4>
+                                    <div class="word-list" id="list-positive-words">
+                                        <span class="word-placeholder">Ninguno detectado aún</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Performance Benchmarking -->
+                    <div id="content-performance" class="tab-content">
+                        <!-- Concurrency Stats -->
+                        <div class="performance-header-grid">
+                            <div class="perf-metric-card glass-card">
+                                <span class="metric-label">Tiempo Secuencial</span>
+                                <h2 id="perf-seq-time">-</h2>
+                            </div>
+                            <div class="perf-metric-card glass-card highlight-teal">
+                                <span class="metric-label">Tiempo Concurrente</span>
+                                <h2 id="perf-par-time">-</h2>
+                            </div>
+                            <div class="perf-metric-card glass-card highlight-purple">
+                                <span class="metric-label">Speedup Logrado</span>
+                                <h2 id="perf-speedup">-</h2>
+                            </div>
+                            <div class="perf-metric-card glass-card">
+                                <span class="metric-label">Eficiencia de Paralelismo</span>
+                                <h2 id="perf-efficiency">-</h2>
+                            </div>
+                        </div>
+
+                        <!-- Benchmark Charts Grid -->
+                        <div class="charts-row">
+                            <div class="chart-card glass-card full-width">
+                                <h3>Comparación de Tiempos de Ejecución (Secuencial vs. Hilos vs. Procesos)</h3>
+                                <div class="chart-container tall">
+                                    <canvas id="chart-perf-times"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="charts-row">
+                            <div class="chart-card glass-card">
+                                <h3>Curva de Aceleración (Speedup)</h3>
+                                <div class="chart-container">
+                                    <canvas id="chart-perf-speedup"></canvas>
+                                </div>
+                            </div>
+                            <div class="chart-card glass-card">
+                                <h3>Eficiencia vs Número de Hilos/Procesos</h3>
+                                <div class="chart-container">
+                                    <canvas id="chart-perf-efficiency"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Console Log -->
+                        <div class="console-log-card glass-card">
+                            <div class="console-header">
+                                <h4>Consola de Ejecución Concurrente</h4>
+                                <button onclick="clearConsole()" class="btn-clear-console">Limpiar</button>
+                            </div>
+                            <div class="console-body" id="console-output">
+                                <span class="console-line system">[SISTEMA] Listo para iniciar análisis o pruebas de benchmarking.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Storytelling -->
+                    <div id="content-storytelling" class="tab-content">
+                        <div class="storytelling-container glass-card">
+                            <div class="story-header">
+                                <span class="story-tag">Reporte de Análisis Cualitativo</span>
+                                <h2 id="story-title">Percepción Social sobre la Salud Mental</h2>
+                                <p class="story-meta">Generado mediante NLP multicanal y análisis de sentimientos de forma paralela</p>
+                            </div>
+                            <div class="story-body" id="story-content">
+                                <div class="empty-story">
+                                    <p>Realice un análisis con el panel de configuración de la izquierda para generar una narrativa explicativa y de storytelling basada en los datos extraídos en tiempo real.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Explorer -->
+                    <div id="content-explorer" class="tab-content">
+                        <div class="explorer-container glass-card">
+                            <div class="explorer-filters">
+                                <div class="filter-group">
+                                    <label for="filter-platform">Plataforma</label>
+                                    <select id="filter-platform" onchange="applyFilters()">
+                                        <option value="all">Todas</option>
+                                        <option value="YouTube">YouTube</option>
+                                        <option value="Reddit">Reddit</option>
+                                        <option value="TikTok">TikTok</option>
+                                        <option value="X">X (Twitter)</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="filter-sentiment">Sentimiento</label>
+                                    <select id="filter-sentiment" onchange="applyFilters()">
+                                        <option value="all">Todos</option>
+                                        <option value="Positivo">Positivo</option>
+                                        <option value="Neutro">Neutro</option>
+                                        <option value="Negativo">Negativo</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group text-search">
+                                    <label for="filter-search">Buscar en Comentarios</label>
+                                    <input type="text" id="filter-search" oninput="applyFilters()" placeholder="Filtrar por texto...">
+                                </div>
+                            </div>
+
+                            <div class="explorer-results">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Plataforma</th>
+                                            <th>Usuario</th>
+                                            <th>Contenido</th>
+                                            <th>Sentimiento</th>
+                                            <th>Score</th>
+                                            <th>Enlace</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="explorer-table-body">
+                                        <tr>
+                                            <td colspan="7" class="no-data">Realice una consulta para explorar las publicaciones individuales.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Proyecto Final de Computación Paralela © 2026. Procesamiento Concurrente y Procesamiento del Lenguaje Natural.</p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
